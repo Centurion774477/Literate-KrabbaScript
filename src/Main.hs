@@ -14,6 +14,7 @@ import Transform          ( process
 import Page               ( sandwich, header_for )
 
 
+-- cabal run literate-krabbascript -- <args>
 main :: IO ()
 main = do
   args <- getArgs

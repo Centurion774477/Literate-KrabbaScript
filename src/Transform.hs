@@ -2,6 +2,7 @@ module Transform where
 
 import Data.List     ( groupBy )
 import Data.Function ( on )
+import Data.Char     ( toLower )
 
 import Classify      ( LineKind (Code, Prose), classify )
 import Page          (renderGroup)
@@ -31,10 +32,26 @@ makePage = concatMap renderGroup
          . map classify
          . lines
 
+-- Turn a magic expression into a line of KrabbaScript code.
+-- Literate KrabbaScript has magic expressions like:
+--  let <variable> = <value> in
+-- Which will be transpiled into:
+--  var <variable> = <value>;
+-- Any magic expression can also end with 'in' or 'in the following...' — see: "let <variable> = <value> in the following"
+transpile :: String -> String
+transpile line = case (words . map toLower) line of
+  ("let":var:"=":rest) -> "var " ++ var ++ " = " ++ stripTrailer rest ++ ";"
+  _                    -> "# " ++ line
+  where 
+    stripTrailer tokens =
+      case break (== "in") (reverse tokens) of
+        (_trailer, "in":rest) -> unwords (reverse rest)
+        _                     -> unwords tokens
+
 -- transform a classified line into output
 transform :: TransformMode -> LineKind -> String
 transform KeepProse  (Prose "")   = ""
-transform KeepProse  (Prose text) = "# " ++ text
+transform KeepProse  (Prose text) = transpile text
 transform StripProse (Prose "")   = ""
 transform StripProse (Prose _)    = ""
 transform _          (Code code)  = code
